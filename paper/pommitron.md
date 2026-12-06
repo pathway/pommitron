@@ -9,11 +9,13 @@ Code: [github.com/pathway/pommerman-lab](https://github.com/pathway/pommerman-la
 
 ## Abstract
 
-Pommitron is a solo entry in the NeurIPS 2018 Pommerman competition [1]. It is a PPO2 policy [2, 3] with three additions that were unusual for a competition agent in 2018. (1) **Futron**, a separate CNN that predicts where flames will be at several horizons, trained by supervised learning on frames the policy never sees, and fed to the policy as extra input channels. (2) **Cirriculotron**, a curriculum system in which each training regime fixes the opponents, the environment settings and a weighted reward string. (3) **Immortatron**, which saves game states from just before a loss and restarts training from them. Opponents and the predictor run as ZeroMQ servers across many processes. Of about 100 submitted agents, 31 qualified for the tournament, and Pommitron ranked 20th of those 31. The code also records a reward-design gap: for most of 2018 no reward term penalised the agent's own death.
+Pommitron is a single-author entry in the NeurIPS 2018 Pommerman competition [1]. It is a PPO2 policy [2, 3] extended with three components. (1) **Futron**, a separate CNN that predicts where flames will be at several horizons, trained by supervised learning on frames the policy never sees, and fed to the policy as extra input channels. (2) **Cirriculotron**, a curriculum system in which each training regime fixes the opponents, the environment settings and a weighted reward string. (3) **Immortatron**, which saves game states from just before a loss and restarts training from them. Opponents and the predictor run as ZeroMQ servers across many processes. Of about 100 submitted agents, 31 qualified for the tournament, and Pommitron ranked 20th of those 31. The code also documents a reward-specification gap: for most of 2018, no reward term penalised the agent's own death.
 
-## 1 What is special
+## 1 Contributions
 
-| Idea | What it does | Where |
+The agent combines the components below. Sections 3 to 6 describe each one.
+
+| Component | Function | Source |
 |---|---|---|
 | Futron | Predicts flames at +1 step and over the windows +3..+5 and +6..+12; output goes to the policy as 4 channels | `pommerman/memtron.py:373-420, 524-556` |
 | Histron | Keeps 15 frames; the policy sees 2, Futron learns from the rest | `memtron.py:1007-1008, 1190-1197, 501-531` |
@@ -56,15 +58,15 @@ Pommerman is a Bomberman-like game on an 11x11 board [1]. In the team game, two 
 
 ## 4 The partial model-based design
 
-The policy itself is model-free. The model-based part is narrow on purpose: it predicts only the dynamics that a policy finds hardest to learn from a sparse reward.
+The policy itself is model-free. The model-based component is restricted by design to the dynamics that are hardest to learn from a sparse, delayed reward.
 
 **Futron** is a separate Keras CNN with its own weights, trainer and server (`memtron.py:185-236, 373-420`). Its input is the two newest frames (11x11x40). It is fully convolutional: two 5x5 convolutions with batch norm, one 5x5 convolution applied four times with shared weights, and a 5x5 output layer with sigmoid. Loss is mean squared error.
 
-**Several horizons.** The four output maps are flames at +1 step, and the union of flames over +3..+5 and over +6..+12 (`memtron.py:524-556`). Wider windows further ahead let one small net answer "will this cell burn soon" without predicting every step exactly.
+**Several horizons.** The four output maps are flames at +1 step, and the union of flames over +3..+5 and over +6..+12 (`memtron.py:524-556`). Coarser windows at longer horizons lower the precision required of the model: it estimates whether a cell will be in flames within a window, not at a specific step.
 
 **Histron as the data source.** Memtron keeps 15 frames and gives the policy only the newest 2, as a short frame stack like DQN's [30]. On each step the whole 15-frame window is written to Futron's memory (`memtron.py:1190-1197`, field 6). Futron's training pairs are built later from that window: frames 0 and 1 are the input, and the flames in frames 2 to 13 are the labels (`memtron.py:501-531`). Training uses all 8 rotations and reflections of the board (`memtron.py:627-676`). The name `HISTRON` first appears on 2018-10-19 (commit 8e78bab); on 2018-10-27 it became separate store and output lengths (commit b1c446f).
 
-**Why this design.** The deck says Futron "removed the burden" of learning flame dynamics from the RL agent. Supervised labels exist on every frame, so the predictor learns from dense signal, and the policy no longer has to assign credit through the 10-tick bomb delay. Futron deliberately predicts no agents, so that the policy does not lock into one opponent's behaviour (deck).
+**Motivation.** The design moves the learning of flame dynamics from the policy to a supervised model (deck: Futron "removed the burden" of learning them). Labels exist on every frame, so the predictor receives a dense training signal, and the policy does not need to assign credit across the 10-tick bomb delay. Futron predicts no agent positions, to avoid conditioning the policy on the behaviour of particular opponents (deck).
 
 **Relation to other work.** UNREAL [4] trains auxiliary prediction heads that share the policy's network. Futron instead has its own network, and its predictions are an input to the policy, not a shaping of shared features; the deck lists "multiheaded with policy" as future work. World Models [6] learn a full model and train a controller in its latent space. Futron is a much narrower forward model: one observation layer, a few horizons, no agents.
 
@@ -72,11 +74,11 @@ The policy itself is model-free. The model-based part is narrow on purpose: it p
 
 **Rewarditron.** A reward is a string such as `0.5*woodburn+1.0*pueater+5.0*std+3.0*murder+1.0*theydie-team+4.0*kicker`. Each label names a preset of event factors, for example `woodburn` +0.05 per wood burned, `pueater` +0.1 per power-up, `kicker` +0.005 per kick, and `std` the game score (`forward_model.py:18-36, 920-1006`).
 
-**Cirriculotron and Envirotron.** A training regime fixes seven values: weights for autokick, wood and blast strength; an environment stage; special flags; an opponent set; and a reward stage (`CIRRIC_indiv.py:298-528`). Environment options include starting with kick, random blast strength, start ammo, random bomb drops and a collapsing board. Each pass of a shell loop samples one environment and one opponent set, trains for a fixed number of steps, saves, and repeats (`CIRRIC_indiv.py:593-646`). Regimes were changed by hand between runs (inferred); the adaptive progression is a stub.
+**Cirriculotron and Envirotron.** A training regime fixes seven values: weights for autokick, wood and blast strength; an environment stage; special flags; an opponent set; and a reward stage (`CIRRIC_indiv.py:298-528`). Environment options include starting with kick, random blast strength, start ammo, random bomb drops and a collapsing board. Each pass of a shell loop samples one environment and one opponent set, trains for a fixed number of steps, saves, and repeats (`CIRRIC_indiv.py:593-646`). Regimes were changed manually between runs (inferred); automatic progression between regimes is not implemented.
 
-**Opponents.** The organisers' scripted SimpleAgent; **Stimpytron**, a modified SimpleAgent that, when every move is in range of a bomb, picks a random move that is not a dead end, which makes it harder to pin down; a pacifist variant that never bombs; copies of the learner's live weights (self-play, `wrap::0`); and saved checkpoints served over ZeroMQ, which reload as the trainer writes new weights.
+**Opponents.** The organisers' scripted SimpleAgent; **Stimpytron**, a modified SimpleAgent that, when every move is in range of a bomb, picks a random move that is not a dead end, which makes its behaviour less predictable; a pacifist variant that never bombs; copies of the learner's live weights (self-play, `wrap::0`); and saved checkpoints served over ZeroMQ, which reload as the trainer writes new weights.
 
-**Immortatron** (first called Deathtron). In write mode the environment keeps its last 20 states; when the learner loses, it saves four of them from shortly before the loss. In read mode, each reset starts from a random saved state (`v0.py:239-277, 362-380`). This puts the agent straight into the rare, dangerous situations it most needs to practise. It is switched off in the committed code (`immortatron.py:8-15`); agent folders named `imort01` to `imort03` suggest it was used (inferred).
+**Immortatron** (first called Deathtron). In write mode the environment keeps its last 20 states; when the learner loses, it saves four of them from shortly before the loss. In read mode, each reset starts from a random saved state (`v0.py:239-277, 362-380`). This raises the frequency of rare, high-risk states in the training distribution. It is switched off in the committed code (`immortatron.py:8-15`); agent folders named `imort01` to `imort03` suggest it was used (inferred).
 
 ## 6 Infrastructure
 
@@ -102,13 +104,13 @@ One host ran on the order of 100 processes (inferred from the constants): 50 to 
 - **Futron details:** one output channel duplicates another, so the +2 step is missing; training clears 7 input layers that inference does not; the train/test split is made after augmentation. Which trainer produced the served model file is not shown.
 - **Software:** the code needs the 2018 stack (Python 3.6, TensorFlow 1.x, stable-baselines, Keras 2.2, CUDA 9).
 
-## 9 Lessons
+## 9 Discussion
 
-**Own death was cheap.** Until the April 2019 commit, no reward preset penalised the agent's own death (`git diff d959ae1 a6c33ce`). In 2018 regimes, dying cost only the shaped reward the agent would have earned later, plus the end-of-game result, while terms such as enemy deaths and wood burned paid out. This matches the author's own account that the agent "didn't care whether it died". It is a small, concrete case of specification gaming: the agent follows the reward as written, not as meant, and nothing in the system checked what the sum of the terms rewarded.
+**Insufficient penalty for the agent's own death.** Until the April 2019 commit, no reward preset penalised the agent's own death (`git diff d959ae1 a6c33ce`). In the 2018 regimes, the cost of dying was the loss of future shaped reward and the end-of-game result, while terms for enemy deaths and destroyed wood continued to pay. This is consistent with the author's account that the agent "didn't care whether it died". It is a small, concrete instance of specification gaming [29]: the optimised objective was the reward as written, not as intended, and no check was made of the behaviour that the sum of the terms rewarded.
 
-**A one-line bug hid a whole term.** `if killer_agent_id:` treats agent id 0 as "no killer" (`forward_model.py:681`). The learner is agent 0, so it never received kill credit. A unit test with a known kill would have caught it.
+**Missing kill credit for the learning agent.** The condition `if killer_agent_id:` treats agent id 0 as "no killer" (`forward_model.py:681`). The learner is agent 0, so it never received kill credit. A unit test with a known kill by agent 0 would have detected this.
 
-**Silent fallbacks hide failures.** A failed weight load or Futron load gives a random network with no error. Learned components need their own tests; the PPO score alone cannot show a predictor bug.
+**Silent failure on model load.** A failed load of the policy weights or of Futron yields a randomly initialised network without an error. Learned components need their own tests; the PPO score alone does not reveal a defect in the predictor.
 
 ## 10 Future work (from the 2018 deck)
 

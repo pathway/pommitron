@@ -69,7 +69,7 @@ Works related to the Pommitron agent, grouped by theme, with one line on why eac
 - [28] Amodei, D. et al. (2016). Concrete Problems in AI Safety. https://arxiv.org/abs/1606.06565  
   Reward misspecification as a safety problem.
 - [29] Krakovna, V. et al. (2020). Specification gaming: the flip side of AI ingenuity. DeepMind blog. https://deepmind.google/discover/blog/specification-gaming-the-flip-side-of-ai-ingenuity/  
-  Examples of specification gaming. Pommitron's cheap own death is a small case.
+  Examples of specification gaming. The missing penalty for the agent's own death (section 9) is an instance.
 
 ## Agent building blocks
 

@@ -44,7 +44,7 @@ GROUPS = {
     "Reward design and safety": {
         27: "Potential-based shaping keeps the optimal policy; other shaping can change it.",
         28: "Reward misspecification as a safety problem.",
-        29: "Examples of specification gaming. Pommitron's cheap own death is a small case.",
+        29: "Examples of specification gaming. The missing penalty for the agent's own death (section 9) is an instance.",
     },
     "Agent building blocks": {
         2: "PPO, the policy-gradient method Pommitron uses.",
