@@ -21,3 +21,7 @@ A write-up of **Pommitron**, a partly model-based PPO agent for the NeurIPS 2018
 ## Build
 
 `paper/pommitron.md` is the only source of the text. `paper/build_pdf.sh` regenerates `bibliography.md` and builds the PDF (needs pandoc and xelatex).
+
+## License
+
+The write-up, the PDF and the bibliography are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (full text in [LICENSE](LICENSE)). Attribution: Robin Ranjit Singh Chauhan, "Pommitron", https://github.com/pathway/pommitron. The agent code in pommerman-lab keeps its own Apache 2.0 license.
