@@ -2,30 +2,36 @@
 
 Robin Ranjit Singh Chauhan, Pathway Intelligence Inc.
 
-> **Authorship.** Robin Ranjit Singh Chauhan designed and wrote the Pommitron agent and all of its code himself, by hand, in 2018 (last change April 2019). No AI wrote any of the agent or its code.  
+> **Authorship.** Robin Ranjit Singh Chauhan designed and wrote the Pommitron agent and all of its code himself, by hand, in 2018. No AI wrote any of the agent or its code.  
 > Only this write-up was written by Claude (an AI assistant), in 2026, from the author's code and his December 2018 slides, and checked against the code.
 
-Code: [github.com/pathway/pommerman-lab](https://github.com/pathway/pommerman-lab) (branch `freshy`); file references are to that branch. "Inferred" marks a claim that the code or the slides do not show directly.
+Code: [github.com/pathway/pommerman-lab](https://github.com/pathway/pommerman-lab) (branch `freshy`); file references are to that branch. The submitted agent, its weights and its evaluation scores are in the author's private submission-image repository `pommitron-img-03` (21 November 2018). "Inferred" marks a claim that the code or the slides do not show directly.
 
 ## Abstract
 
-Pommitron is a single-author entry in the NeurIPS 2018 Pommerman competition [1]. It is a PPO2 policy [2, 3] extended with three components. (1) **Futron**, a separate CNN that predicts where flames will be at several horizons, trained by supervised learning on frames the policy never sees, and fed to the policy as extra input channels. (2) **Cirriculotron**, a curriculum system in which each training regime fixes the opponents, the environment settings and a weighted reward string. (3) **Immortatron**, which saves game states from just before a loss and restarts training from them. Opponents and the predictor run as ZeroMQ servers across many processes. Of about 100 submitted agents, 31 qualified for the tournament, and Pommitron ranked 20th of those 31. The code also documents a reward-specification gap: for most of 2018, no reward term penalised the agent's own death.
+Pommitron is a single-author entry in the NeurIPS 2018 Pommerman competition [1]. It is a PPO2 policy [2, 3] extended with three components. (1) **Futron**, a separate CNN that predicts where flames will be at several horizons, trained by supervised learning on frames the policy never sees, and fed to the policy as extra input channels. (2) **Cirriculotron**, a curriculum system in which each training regime fixes the opponents, the environment settings and a weighted reward string. (3) **Immortatron**, which saves game states from just before a loss and restarts training from them. The code holds further components at different stages: a persistent board memory and belief-state predictors (Rememberator), eight-fold board-symmetry augmentation, an action remapping and a rotation-equivariant policy head (Kaleidotron), a reward decomposed into about 18 named terms (Utilitron), and opponent pools that include the learner's own past policies (Opponitron). Opponents and the predictor run as ZeroMQ servers across many processes. Of about 100 submitted agents, 31 qualified for the tournament, and Pommitron ranked 20th of those 31. Through most of training no reward term penalised the agent's own death; the author added death penalties days before submission, too late to train the behaviour out fully.
 
 ## 1 Contributions
 
 The agent combines the components below. Sections 3 to 6 describe each one.
 
-| Component | Function | Source |
-|---|---|---|
-| Futron | Predicts flames at +1 step and over the windows +3..+5 and +6..+12; output goes to the policy as 4 channels | `pommerman/memtron.py:373-420, 524-556` |
-| Histron | Keeps 15 frames; the policy sees 2, Futron learns from the rest | `memtron.py:1007-1008, 1190-1197, 501-531` |
-| Slicetron | 20-layer board encoding with CoordConv [5], ability and time layers | `pommerman/obs_transformer.py:83-202` |
-| Centron | Re-centres every channel on the agent | `memtron.py:1300-1385` |
-| Rewarditron | Reward as a weighted string of named terms | `pommerman/forward_model.py:18-36, 920-1006` |
-| Cirriculotron + Envirotron | Regimes of opponents, environment settings and reward | `CIRRIC_indiv.py:298-580` |
-| Immortatron | Near-death save and replay | `pommerman/envs/v0.py:239-277, 362-380` |
-| Stimpytron | A harder scripted opponent | `pommerman/agents/stimpy_agent.py:304-325` |
-| Ztron | ZeroMQ servers for opponents and for Futron | `pommerman/agents/composite_agent.py:326-466`, `zmq_lib.py` |
+| Component | Function | Status in the submission | Source |
+|---|---|---|---|
+| Slicetron | 20-layer board encoding with CoordConv [5], ability and time layers | used | `pommerman/obs_transformer.py:83-202` |
+| Memtron: Pastron, Histron | 15-frame history; the policy sees the newest 2, Futron learns from the rest | used | `memtron.py:1007-1008, 1090-1110, 1190-1197` |
+| Futron | Predicts flames at +1 step and over +3..+5 and +6..+12; 4 channels into the policy | used | `memtron.py:185-240, 373-725` |
+| Centron | Re-centres every channel on the agent | used | `memtron.py:1300-1386` |
+| Convolutron | Policy CNN; a second, rotation-equivariant head also built | simple head used | `stable_baselines_agent.py:143-292` |
+| Rewarditron / Utilitron | Reward decomposed into about 18 named terms, mixed by a weighted string | used in training | `forward_model.py:18-36, 914-1128` |
+| Cirriculotron, Envirotron | Training regimes of opponents, environment settings and reward | used in training | `CIRRIC_indiv.py` |
+| Opponitron | Opponent pools: scripted agents, the learner's live weights, past policies over ZeroMQ | used in training | `CIRRIC_indiv.py:71-163`, `composite_agent.py:326-466` |
+| Immortatron | Saves states before a loss and restarts training from them | used in runs; that agent not submitted | `envs/v0.py:239-277, 360-380` |
+| Kaleidotron | Eight-fold symmetry augmentation; symmetric environment wrapper; action remap | augmentation used for Futron; wrapper off | `stats_help.py:70`, `kaleidoscope_env.py`, `agentlibs.py:22-40` |
+| Rememberator | Persistent board memory; belief-state predictors | built, switched off | `memtron.py:241-284, 731-1004` |
+| Maskitron | Masking of impossible actions (design); penalties for invalid actions | penalties in training | `stable_baselines_agent.py:225-239`, `forward_model.py:285-306` |
+| Stimpytron | A harder scripted opponent | used in training | `pommerman/agents/stimpy_agent.py` |
+| Compositron | Rule-based composition of agents | built, set to one policy | `composite_agent.py` |
+| Ztron | ZeroMQ servers for agents and for Futron | used in training | `zmq_lib.py`, `agent_serve_multi.py`, `futron_serve_multi.py` |
 
 ## 2 The problem
 
@@ -78,13 +84,27 @@ The policy itself is model-free. The model-based component is restricted by desi
 
 **Opponents.** The organisers' scripted SimpleAgent; **Stimpytron**, a modified SimpleAgent that, when every move is in range of a bomb, picks a random move that is not a dead end, which makes its behaviour less predictable; a pacifist variant that never bombs; copies of the learner's live weights (self-play, `wrap::0`); and saved checkpoints served over ZeroMQ, which reload as the trainer writes new weights.
 
-**Immortatron** (first called Deathtron). In write mode the environment keeps its last 20 states; when the learner loses, it saves four of them from shortly before the loss. In read mode, each reset starts from a random saved state (`v0.py:239-277, 362-380`). This raises the frequency of rare, high-risk states in the training distribution. It is switched off in the committed code (`immortatron.py:8-15`); agent folders named `imort01` to `imort03` suggest it was used (inferred).
+**Immortatron** (first called Deathtron). In write mode the environment keeps its last 20 states; when the learner loses, it saves four of them from shortly before the loss. In read mode, each reset starts from a random saved state (`v0.py:239-277, 362-380`). This raises the frequency of rare, high-risk states in the training distribution. It was used in training runs (agents `imort01` to `imort03` and `-03-immort`); the `-03-immort` agent scored 0.433 against SimpleAgent in the author's evaluation, below the submitted agent (section 9), so it was not submitted.
 
-## 6 Infrastructure
+## 6 Further components
 
-One host ran on the order of 100 processes (inferred from the constants): 50 to 60 environment workers per training run, 15 Futron servers (ports 5550 to 5564), opponent pools of 8 servers on ports 7300 to 7600, and 20 evaluation workers reporting to a score server on port 9999 (`multipom.py`, `futron_serve_multi.py`, `multi_eval.py`, `pommerman/eval_server.py`). Training loops restart after crashes. The submission is a CPU-only Docker image (`run_sbl.sh`, `examples/docker-agent/Dockerfile.composite.003`). The author tried TensorForce [35], RLlib [33] and Dopamine [31] (including Rainbow [32]) before moving to stable-baselines PPO2 [3] on 2018-10-06.
+**Rememberator: persistent memory and belief state.** The deck describes Rememberator as a Bayesian state estimator for the fogged board. The class was written on 2018-10-19 with the first Memtron (commit 8e78bab): it keeps a board-shaped memory that is reset per episode, updated on each step and appended to the policy's and Futron's inputs; its first version was to retain rigid walls seen earlier, and a `tick` method was to age memories (`memtron.py:980-1004`). It was switched off on 2018-10-21. The full-board observation is captured on every step and stored in every training record (`envs/v0.py:207-217`, `memtron.py:1172-1200`) as a target for belief learning. Two belief-state predictors were then designed: a context-free and a contextual "Pompredictor" that predict all 13 full-board layers from the partial observation, the contextual one also from its previous belief, which makes it a recurrent belief update (`memtron.py:241-284, 731-968`, 2018-10-21). Their code was set aside on 2018-10-27 and not trained.
 
-## 7 Related work
+**Kaleidotron: board symmetry.** The Pommerman board is symmetric under the eight rotations and reflections of the square. `np_tumbler` applies all eight (`stats_help.py:70`, 2018-09-21), and Futron is trained on the eight-fold augmented data (`memtron.py:651-652`). For the policy, three pieces were built: a vectorised environment wrapper that presents every observation in all eight orientations (`kaleidoscope_env.py`, 2018-10-26; switched off); `tumble_action`, which maps actions between orientations, swapping left and right under reflection and cycling the four directions under rotation (`agentlibs.py:22-40`); and a rotation-equivariant policy head in which one shared layer scores the four movement directions from the four rotations of the local 3x3 neighbourhood, with separate heads for stop and bomb (`stable_baselines_agent.py:240-292`). The submitted policy uses the simple head.
+
+**Utilitron: decomposed reward.** The reward is computed as separate terms per agent from tracked event counts: kills, enemy and ally deaths, own death, power-ups, wood destroyed, kicks, jostles, invalid moves and bombs, survival time and the game score (`forward_model.py:55-69, 914-1128`). About 18 named reward systems weight these events, and a training regime mixes systems by a string such as `1.0*getkick+0.4*woodburn+0.4*pueater+6*std+3*theydie-team+1.0*kickcool+5.0*murder+0.5*anti-jostler`, the reward of the submitted agent (`CIRRIC_indiv.py:205`). About 30 numbered reward stages form the reward side of the curriculum. The terms are summed into one scalar for PPO; per-term value functions, the deck's step "towards generalized value functions", were not built.
+
+**Opponitron: opponents.** Opponent sets are sampled per training pass from weighted pools (`CIRRIC_indiv.py:71-163`): the organisers' SimpleAgent, Stimpytron, a pacifist that never bombs, copies of the learner's live weights (self-play), and earlier trained policies served over ZeroMQ, which reload as their trainers write new weights (`composite_agent.py:326-466`). This is self-play against a population of past policies. The 2018 design notes also define opponent archetypes by reward (wood killer, kicker, stalker and others), several of which exist as reward systems. The policy sees enemy and ally positions as separate input layers; a learned model of opponent behaviour was not built.
+
+**Maskitron: action validity.** A design in the policy code specifies masking impossible actions before sampling: no move into a wall or wood, no bomb without ammunition, no move into or staying in flames, by multiplying the action distribution with a mask computed from the raw observation (`stable_baselines_agent.py:225-239`). It was not implemented. Training instead penalises invalid moves and bombs, which the environment tracks per agent (`forward_model.py:285-306`, reward systems `valid`, `validmove`, `valid_anxious`), and a "bombdodger" environment drops random bombs so the agent learns to escape them (`envs/v0.py:144, 332-342`).
+
+**Compositron.** `CompositeAgent` mixes scripted and random behaviour for training opponents, and `PommitronAgent` was built to switch between specialised policies (start, kick, collapse) by rule; in the submission the switch is fixed to the start policy (`composite_agent.py:175-181`).
+
+## 7 Infrastructure
+
+**Ztron** is the ZeroMQ layer: opponent agents and Futron run as servers, so training processes share them. One host ran on the order of 100 processes (inferred from the constants): 50 to 60 environment workers per training run, 15 Futron servers (ports 5550 to 5564), opponent pools of 8 servers on ports 7300 to 7600, and 20 evaluation workers reporting to a score server on port 9999 (`multipom.py`, `futron_serve_multi.py`, `multi_eval.py`, `pommerman/eval_server.py`). Training loops restart after crashes. The submission is a CPU-only Docker image (`run_sbl.sh`, `examples/docker-agent/Dockerfile.composite.003`). The author tried TensorForce [35], RLlib [33] and Dopamine [31] (including Rainbow [32]) before moving to stable-baselines PPO2 [3] on 2018-10-06.
+
+## 8 Related work
 
 **Pommerman.** The environment and its competitions are described in [1]. Other agents from the 2018 competitions include Skynet, a deep RL team that took second place among learning agents in the team competition, using reward shaping, curriculum learning and action pruning [7]; real-time tree search with pessimistic scenarios [8]; and continual match-based training [9]. Kartal et al. use action guidance from a non-expert demonstrator, shallow MCTS, to avoid catastrophic events [10], and add terminal prediction as an auxiliary task [11].
 
@@ -94,27 +114,38 @@ One host ran on the order of 100 processes (inferred from the constants): 50 to 
 
 **Curriculum and self-play.** Training on an ordered sequence of tasks is curriculum learning [23]. Self-play against copies of the learner was central to emergent multi-agent skills [24], AlphaZero [25] and OpenAI Five [26].
 
-**Reward design.** Shaping terms can change which policy is optimal unless they are potential-based [27]. The gap described in section 9 is an example of reward misspecification [28] and of specification gaming [29].
+**Reward design.** Shaping terms can change which policy is optimal unless they are potential-based [27]. The gap described in section 10 is an example of reward misspecification [28] and of specification gaming [29].
 
-## 8 Results and limits
+## 9 Results and limits
 
-- **Result:** About 100 agents were submitted; 31 did well enough to enter the tournament, and Pommitron ranked 20th of those 31 (author; the deck gives "20 out of 31 in agent rankings"). No other result and no ablation of Futron are in the repository, so Futron's benefit is not measured.
-- **Weights:** the submitted agent loads `agent-ppo20-burn-005-selfteam-012-001-02-a`, which is not in the repository. A failed load is caught silently, so a rebuild runs untrained weights.
+- **Result:** About 100 agents were submitted; 31 did well enough to enter the tournament, and Pommitron ranked 20th of those 31 (author; the deck gives "20 out of 31 in agent rankings").
+- **Selection of the submitted agent.** The author's evaluation scored 11 candidate policies over 120 games each against SimpleAgent and against the pacifist opponent (`SCOREBOARD/scores.csv` in the submission image). The submitted `agent-ppo20-burn-005-selfteam-012-001-02-a` scored best on both: 0.717 against SimpleAgent and 0.842 against the pacifist. Its weights are in the private submission image, not in the public repository.
+- **Futron** was not ablated, so its benefit is not measured.
+- **Contribution to the environment.** The author added a keyboard player that waits for each input to the official Pommerman repository, for human play against agents (pull request #208, merged 30 April 2019, resolving issue #115: https://github.com/MultiAgentLearning/playground/pull/208).
 - **Compositron**, the rule-based switch between several agents, is disabled in the submission (`composite_agent.py:175-181`). The submission is one policy.
 - **Futron details:** one output channel duplicates another, so the +2 step is missing; training clears 7 input layers that inference does not; the train/test split is made after augmentation. Which trainer produced the served model file is not shown.
 - **Software:** the code needs the 2018 stack (Python 3.6, TensorFlow 1.x, stable-baselines, Keras 2.2, CUDA 9).
 
-## 9 Discussion
+## 10 Discussion
 
-**Insufficient penalty for the agent's own death.** Until the April 2019 commit, no reward preset penalised the agent's own death (`git diff d959ae1 a6c33ce`). In the 2018 regimes, the cost of dying was the loss of future shaped reward and the end-of-game result, while terms for enemy deaths and destroyed wood continued to pay. This is consistent with the author's account that the agent "didn't care whether it died". It is a small, concrete instance of specification gaming [29]: the optimised objective was the reward as written, not as intended, and no check was made of the behaviour that the sum of the terms rewarded.
+**Insufficient penalty for the agent's own death.** Through most of training, no reward preset penalised the agent's own death: the cost of dying was the loss of future shaped reward and the end-of-game result, while terms for enemy deaths and destroyed wood continued to pay. The author added explicit death penalties to the `murder` and `theydie` systems between 19 and 21 November 2018 (present in the submission image; published later in commit a6c33ce), and the submitted reward includes them. This matches the author's account that the agent "didn't care whether it died", a flaw found too late in training to remove fully. It is a small, concrete instance of specification gaming [29]: the optimised objective was the reward as written, not as intended, and no check was made of the behaviour that the sum of the terms rewarded.
 
 **Missing kill credit for the learning agent.** The condition `if killer_agent_id:` treats agent id 0 as "no killer" (`forward_model.py:681`). The learner is agent 0, so it never received kill credit. A unit test with a known kill by agent 0 would have detected this.
 
 **Silent failure on model load.** A failed load of the policy weights or of Futron yields a randomly initialised network without an error. Learned components need their own tests; the PPO score alone does not reveal a defect in the predictor.
 
-## 10 Future work (from the 2018 deck)
+## 11 Status of the 2018 deck's further items
 
-Maskitron (mask known bad actions), Opponitron (model the opponents), Kaleidotron (board symmetry inside the network; a disabled prototype exists in `kaleidoscope_env.py`), Utilitron (several reward dimensions, towards general value functions [12]), Futron as an extra head of the policy, Rememberator (a Bayesian state estimator), and parallel rollouts for planning.
+| Item (deck) | Status in the code |
+|---|---|
+| Rememberator: belief state | Memory class built and switched off; full-board targets captured; belief predictors designed (section 6) |
+| Maskitron: mask bad actions | Mask designed in the policy code; invalid-action penalties and dodge training used (section 6) |
+| Futron multi-headed with the policy | Not built; Futron stays a separate network |
+| Utilitron: multidimensional reward | Reward computed as about 18 named terms and mixed; per-term value functions not built (section 6) |
+| Opponitron: model of agents | Opponent pools and self-play against past policies; no learned opponent model (section 6) |
+| Kaleidotron: symmetry | Augmentation used for Futron; wrapper, action remap and equivariant head built, not used in the submission (section 6) |
+| Megatron: parallel rollouts | 50 to 60 parallel environments per PPO run and process pools (section 7); no planning roll-outs |
+| Pathtrons, Bayesitron, non-parametric agent | Not in the code |
 
 ## References
 

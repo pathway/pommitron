@@ -8,7 +8,7 @@ A write-up of **Pommitron**, a partly model-based PPO agent for the NeurIPS 2018
 - **Agent code:** [github.com/pathway/pommerman-lab](https://github.com/pathway/pommerman-lab) (branch `freshy`)
 - **Design notes from 2018:** [pommerman-private wiki](https://github.com/pathway/pommerman-private/wiki/Home)
 
-> **Authorship.** Robin Ranjit Singh Chauhan designed and wrote the Pommitron agent and all of its code himself, by hand, in 2018 (last change April 2019). No AI wrote any of the agent or its code.  
+> **Authorship.** Robin Ranjit Singh Chauhan designed and wrote the Pommitron agent and all of its code himself, by hand, in 2018. No AI wrote any of the agent or its code.  
 > Only the write-up and the bibliography in this repository were written by Claude (an AI assistant), in 2026, from the author's code and his December 2018 slides, and checked against the code.
 
 ## What the paper covers
