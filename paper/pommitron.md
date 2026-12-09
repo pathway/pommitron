@@ -145,7 +145,7 @@ The policy itself is model-free. The model-based component is restricted by desi
 | Opponitron: model of agents | Opponent pools and self-play against past policies; no learned opponent model (section 6) |
 | Kaleidotron: symmetry | Augmentation used for Futron; wrapper, action remap and equivariant head built, not used in the submission (section 6) |
 | Megatron: parallel rollouts | 50 to 60 parallel environments per PPO run and process pools (section 7); no planning roll-outs |
-| Pathtrons: explore roll-outs | Not in the code. The 2018 navigation notes point to path-planning networks: Gated Path Planning Networks, a variant of value iteration networks [36, 37], and the Value Prediction Network [17]; Pathtrons would roll out candidate paths to explore before acting |
+| Pathtrons: explore roll-outs | Not in the code. The 2018 navigation notes point to path-planning networks: Gated Path Planning Networks, a variant of value iteration networks [36, 37], and the Value Prediction Network [17]; from the slide text ("explore rollouts"), Pathtrons would roll out candidate paths before acting (inferred) |
 | Bayesitron: Bayesian agent learned from memory | Not in the code as an agent. The 2018 belief-state notes specify a Gaussian evidence matrix per board layer, written by observations and decayed by a predictor of movement; the author's GitHub holds copies of MERLIN, an agent with unsupervised predictive memory [38], and of Bayesian-filtering notebooks from the same period. The contextual belief predictor (section 6) is the nearest built piece |
 | Non-parametric agent | Not in the code |
 
