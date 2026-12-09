@@ -66,7 +66,7 @@ Pommerman is a Bomberman-like game on an 11x11 board [1]. In the team game, two 
 
 The policy itself is model-free. The model-based component is restricted by design to the dynamics that are hardest to learn from a sparse, delayed reward.
 
-**Futron** is a separate Keras CNN with its own weights, trainer and server (`memtron.py:185-236, 373-420`). Its input is the two newest frames (11x11x40). It is fully convolutional: two 5x5 convolutions with batch norm, one 5x5 convolution applied four times with shared weights, and a 5x5 output layer with sigmoid. Loss is mean squared error.
+**Futron** is a separate Keras CNN with its own weights, trainer and server (`memtron.py:185-236, 373-420`). Its input is the two newest frames (11x11x40). It is fully convolutional. The model the submitted agent loads (`futron_model_01.keras`) has a 5x5 convolution of 32 filters and one of 10 filters, each followed by batch normalisation, then one 10-filter 5x5 convolution applied three times in sequence with shared weights, and a 5x5 output convolution with four sigmoid channels; it was trained with mean squared error and Adam (read from the model file). Two later models in the image use 12 and 7 filters.
 
 **Several horizons.** The four output maps are flames at +1 step, and the union of flames over +3..+5 and over +6..+12 (`memtron.py:524-556`). Coarser windows at longer horizons lower the precision required of the model: it estimates whether a cell will be in flames within a window, not at a specific step.
 
@@ -145,7 +145,9 @@ The policy itself is model-free. The model-based component is restricted by desi
 | Opponitron: model of agents | Opponent pools and self-play against past policies; no learned opponent model (section 6) |
 | Kaleidotron: symmetry | Augmentation used for Futron; wrapper, action remap and equivariant head built, not used in the submission (section 6) |
 | Megatron: parallel rollouts | 50 to 60 parallel environments per PPO run and process pools (section 7); no planning roll-outs |
-| Pathtrons, Bayesitron, non-parametric agent | Not in the code |
+| Pathtrons: explore roll-outs | Not in the code. The 2018 navigation notes point to path-planning networks: Gated Path Planning Networks, a variant of value iteration networks [36, 37], and the Value Prediction Network [17]; Pathtrons would roll out candidate paths to explore before acting |
+| Bayesitron: Bayesian agent learned from memory | Not in the code as an agent. The 2018 belief-state notes specify a Gaussian evidence matrix per board layer, written by observations and decayed by a predictor of movement; the author's GitHub holds copies of MERLIN, an agent with unsupervised predictive memory [38], and of Bayesian-filtering notebooks from the same period. The contextual belief predictor (section 6) is the nearest built piece |
+| Non-parametric agent | Not in the code |
 
 ## References
 
@@ -218,3 +220,9 @@ The policy itself is model-free. The model-based component is restricted by desi
 [34] Sutton, R. S. and Barto, A. G. (2018). Reinforcement Learning: An Introduction, 2nd ed. MIT Press. http://incompleteideas.net/book/the-book-2nd.html
 
 [35] Tensorforce. https://github.com/tensorforce/tensorforce
+
+[36] Lee, L., Parisotto, E., Chaplot, D. S. et al. (2018). Gated Path Planning Networks. https://arxiv.org/abs/1806.06408
+
+[37] Tamar, A., Wu, Y., Thomas, G. et al. (2016). Value Iteration Networks. https://arxiv.org/abs/1602.02867
+
+[38] Wayne, G., Hung, C.-C., Amos, D. et al. (2018). Unsupervised Predictive Memory in a Goal-Directed Agent. https://arxiv.org/abs/1803.10760

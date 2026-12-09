@@ -30,6 +30,11 @@ GROUPS = {
         6: "World Models: a full learned model with a controller trained on it. Futron is much narrower.",
         34: "Background on reinforcement learning, value functions and models.",
     },
+    "Planning and memory (Pathtrons, Bayesitron)": {
+        36: "Gated Path Planning Networks: cited in the 2018 navigation notes for path planning.",
+        37: "Value Iteration Networks: the planning module that GPPN varies.",
+        38: "MERLIN: unsupervised predictive memory; a copy is in the author's 2018 GitHub.",
+    },
     "Starting from chosen states (Immortatron)": {
         20: "Reverse curriculum: start near the goal and move the start state away.",
         21: "Learning from one demonstration by starting from its later states.",

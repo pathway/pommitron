@@ -42,6 +42,15 @@ Works related to the Pommitron agent, grouped by theme, with one line on why eac
 - [34] Sutton, R. S. and Barto, A. G. (2018). Reinforcement Learning: An Introduction, 2nd ed. MIT Press. http://incompleteideas.net/book/the-book-2nd.html  
   Background on reinforcement learning, value functions and models.
 
+## Planning and memory (Pathtrons, Bayesitron)
+
+- [36] Lee, L., Parisotto, E., Chaplot, D. S. et al. (2018). Gated Path Planning Networks. https://arxiv.org/abs/1806.06408  
+  Gated Path Planning Networks: cited in the 2018 navigation notes for path planning.
+- [37] Tamar, A., Wu, Y., Thomas, G. et al. (2016). Value Iteration Networks. https://arxiv.org/abs/1602.02867  
+  Value Iteration Networks: the planning module that GPPN varies.
+- [38] Wayne, G., Hung, C.-C., Amos, D. et al. (2018). Unsupervised Predictive Memory in a Goal-Directed Agent. https://arxiv.org/abs/1803.10760  
+  MERLIN: unsupervised predictive memory; a copy is in the author's 2018 GitHub.
+
 ## Starting from chosen states (Immortatron)
 
 - [20] Florensa, C. et al. (2017). Reverse Curriculum Generation for Reinforcement Learning. https://arxiv.org/abs/1707.05300  
